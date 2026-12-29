@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lattices and Post-Quantum Schemes</title>
+<meta name="claude:search" content="Interactive teaching animation of lattices in 2D and 3D, with steps through Module-LWE, NTRU, ML-KEM, ML-DSA and Falcon (FN-DSA). Shows NTT butterflies, CBD, rejection and Gaussian sampling with play, step and new random values.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root{--bg:#fbfbf8;--fg:#1c1f26;--mut:#70747c;--line:#d8d8d0;--card:#fff;--b1:#1f4e9c;--b2:#1d7a55;--b3:#a86400;--hi:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#14161a;--fg:#e8e8e3;--mut:#9a9ea6;--line:#343840;--card:#1b1e23;--b1:#7fa8ee;--b2:#5fc596;--b3:#e3a54a;--hi:#ff7a70}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:0 14px}
+h1{font-size:.95rem;font-weight:600;color:var(--mut);margin:14px 0 8px}
+h2{font-size:1.35rem;line-height:1.3;margin:14px 0 4px}
+p{margin:4px 0 12px}
+button{font:inherit;min-height:42px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:4px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--b1);outline-offset:2px}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}
+#tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mut);font-size:.9rem;padding:4px}
+#tabs button.on{color:var(--fg);border-color:var(--fg);font-weight:600}
+#sub{display:flex;gap:8px;margin-top:8px}
+#sub button{flex:1;min-height:36px;font-size:.9rem}
+#sub button.on{background:var(--fg);color:var(--bg)}
+#dots{display:flex;gap:4px;margin-top:10px}
+#dots button{flex:1;min-height:30px;border:0;background:none;border-top:4px solid var(--line);border-radius:0;font-size:.8rem;color:var(--mut)}
+#dots button.on{border-color:var(--b1);color:var(--fg);font-weight:600}
+canvas{width:100%;height:min(54vh,430px);background:var(--card);border:1px solid var(--line);border-radius:4px;touch-action:none;display:block}
+#a{touch-action:pan-y}
+#math{overflow-x:auto;font:13px/1.8 "IBM Plex Mono",ui-monospace,monospace;white-space:pre;border-left:3px solid var(--line);padding:4px 12px}
+#extra{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:10px 0}
+#extra button.on{border-color:var(--b1);box-shadow:inset 0 0 0 1px var(--b1)}
+#ask{margin:16px 0;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600;padding:6px 0}
+#bar{position:sticky;bottom:env(safe-area-inset-bottom,0px);background:var(--bg);border-top:1px solid var(--line);padding:8px 0}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;align-items:center}
+#play{background:var(--fg);color:var(--bg);font-weight:600}
+button:disabled{opacity:.35}
+.sub{margin-top:6px;font-size:.85rem;color:var(--mut)}
+.sub input{width:100%;vertical-align:middle}
+#count{text-align:right}
+.s{color:var(--hi)}.p{color:var(--b1)}.g{color:var(--b2)}
+[hidden]{display:none!important}
+#f{height:320px}#a{height:310px}#R{margin-top:8px}
+@media(min-width:800px){
+html,body{height:100%;overflow:hidden}
+main{max-width:1500px;height:100%;display:flex;flex-direction:column}
+h1{display:none}
+#head{display:flex;gap:16px;align-items:center;padding-top:6px}
+#tabs{flex:2}#sub{flex:1;margin:0}
+#dots{margin-top:4px}
+h2{font-size:1.15rem;margin:2px 0 0}
+#txt{margin:0 0 8px;font-size:.95rem;line-height:1.4}
+#stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+#stage[data-t="0"],#stage[data-t="1"]{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+#L,#R{display:flex;flex-direction:column;gap:8px;min-height:0;margin:0;overflow:auto}
+#L canvas,#R canvas{flex:1 1 0;height:0;min-height:0;margin:0}
+#math{max-height:30%;overflow:auto;flex:none}
+#L #math{flex:1;max-height:none}
+#extra{margin:0}
+#bar{position:static;display:flex;gap:16px;padding:6px 0;margin-top:8px}
+#bar .row{flex:1;margin:0}
+}
+</style></head><body><main>
+<h1>Lattices and post-quantum schemes</h1>
+<div id="head"><nav id="tabs"></nav><nav id="sub" aria-label="Schemes"></nav></div>
+<p id="note" style="font-size:.85rem;color:var(--mut);margin:8px 0 0" hidden>FIPS 206 (FN-DSA) has no published draft as of December 2026, and NIST’s team has proposed fixed-point signing. This tab follows the Falcon design.</p>
+<div id="dots"></div>
+<h2 id="ttl"></h2>
+<p id="txt"></p>
+<div id="stage">
+<div id="L"><canvas id="c" aria-label="Lattice plot"></canvas><canvas id="f" aria-label="Protocol flow" hidden></canvas></div>
+<div id="R"><div id="read" aria-live="polite" style="font:14px/1.7 'IBM Plex Mono',monospace;margin-top:8px;white-space:pre-line"></div><div id="math"></div><canvas id="a" style="cursor:pointer" aria-label="Step animation, tap to replay" hidden></canvas><div id="extra"></div></div>
+</div>
+<div id="bar">
+<div class="row"><button id="prev">← Back</button><button id="play">Play</button><button id="next">Next →</button></div>
+<div class="row sub"><button id="reset">Restart</button><label>Speed <input id="spd" type="range" min="0.3" max="2.5" step="0.1" value="1"></label><span id="count"></span></div>
+</div>
+</main><script>
+const $=id=>document.getElementById(id),cv=$('c');let x=cv.getContext('2d');
+let tab=0,step=0,t=0,playing=false,W,H,yaw=.6,pitch=.4,zoom=1,skew=false,spin=true,short=true;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue('--'+n).trim();
+function arrow(a,b,col,label){x.strokeStyle=x.fillStyle=css(col);x.lineWidth=2.5;x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke();const g=Math.atan2(b[1]-a[1],b[0]-a[0]);x.beginPath();x.moveTo(...b);for(const d of[.45,-.45])x.lineTo(b[0]-10*Math.cos(g+d),b[1]-10*Math.sin(g+d));x.fill();if(label){x.font='bold 14px system-ui';x.fillText(label,b[0]+6,b[1]-6)}}
+function dot(p,r,col,a=1){x.globalAlpha=a;x.fillStyle=css(col);x.beginPath();x.arc(...p,r,0,7);x.fill();x.globalAlpha=1}
+
+/* 2D */
+const B=[[2,.5],[.5,1.8]],C=[[4.5,2.8],[7,5.1]],S=()=>Math.min(W,H*1.3)/16,P=(u,v)=>[W/2+u*S(),H/2-v*S()],L=(i,j,M=B)=>[i*M[0][0]+j*M[1][0],i*M[0][1]+j*M[1][1]];
+let wa=2,wb=1,T=[3.05,1.9];
+/* Babai rounding: real coordinates in the basis, then round each one */
+function babai(M){const[[a,b],[c,d]]=M,det=a*d-b*c,k=[Math.round((d*T[0]-c*T[1])/det)||0,Math.round((a*T[1]-b*T[0])/det)||0],pt=L(...k,M);return{k,pt,err:Math.hypot(T[0]-pt[0],T[1]-pt[1])}}
+function path(steps,k){let at=[0,0];const n=k*steps.length;steps.forEach(([v,col],i)=>{const f=Math.max(0,Math.min(1,n-i));if(!f)return;const to=[at[0]+v[0]*f,at[1]+v[1]*f];arrow(P(...at),P(...to),col);at=[at[0]+v[0],at[1]+v[1]]})}
+const hops=(n,v,col)=>Array(Math.abs(n)).fill([v.map(c=>c*Math.sign(n)),col]);
+function mark(pt,col,label,r=7){const q=P(...pt);dot(q,r,col);x.fillStyle=css(col);x.font='bold 13px system-ui';x.fillText(label,q[0]+9,q[1]+16)}
+function draw2(){
+ const O=P(0,0),k=Math.min(1,t);
+ x.fillStyle=css('line');x.fillRect(0,O[1],W,1);x.fillRect(O[0],0,1,H);
+ if(step==2)for(let i=-4;i<4;i++)for(let j=-4;j<4;j++){x.beginPath();[[0,0],[1,0],[1,1],[0,1]].forEach(([a,b])=>x.lineTo(...P(...L(i+a,j+b))));x.strokeStyle=css('line');x.stroke();if(!i&&!j){x.globalAlpha=.25*k;x.fillStyle=css('b1');x.fill();x.globalAlpha=1}}
+ for(let i=-9;i<=9;i++)for(let j=-9;j<=9;j++)dot(P(...L(i,j)),3.2,'mut');
+ mark([0,0],'fg','0',4);
+ if(step==0||step==2){arrow(O,P(B[0][0]*k,B[0][1]*k),'b1','b₁');arrow(O,P(B[1][0]*k,B[1][1]*k),'b2','b₂')}
+ if(step==1){path([...hops(wa,B[0],'b1'),...hops(wb,B[1],'b2')],Math.min(1,t/1.6));if(t>1.6||!(wa||wb))mark(L(wa,wb),'hi','v')}
+ if(step==3){arrow(O,P(...B[0]),'b1','b₁');arrow(O,P(...B[1]),'b2','b₂');arrow(O,P(...C[0]),'b3','c₁');arrow(O,P(...C[1]),'hi','c₂');mark(L(1,1),'fg','v')}
+ if(step==4){x.strokeStyle=css('hi');x.beginPath();x.arc(...O,Math.hypot(...B[1])*S()*k,0,7);x.stroke();arrow(O,P(...B[1]),'hi');mark(B[1],'hi','b₂');mark(L(0,-1),'hi','−b₂')}
+ if(step==5){const g=babai(B),b=babai(C);for(const[r,col]of[[b,'hi'],[g,'b2']]){x.setLineDash([5,4]);arrow(P(...T),P(...r.pt),col);x.setLineDash([])}
+  mark(b.pt,'hi','bad basis',9);mark(g.pt,'b2','good basis',6);const q=P(...T);x.strokeStyle=css('fg');x.lineWidth=2;x.strokeRect(q[0]-6,q[1]-6,12,12);x.fillStyle=css('fg');x.fillText('t',q[0]-14,q[1]-9)}
+}
+const n2=a=>a.toFixed(2);
+function read2(){const v=L(wa,wb),g=babai(B),b=babai(C);return[
+ 'b₁ = (2, 0.5)\nb₂ = (0.5, 1.8)',
+ `v = (${wa})·b₁ + (${wb})·b₂ = (${n2(v[0])}, ${n2(v[1])})`,
+ 'cell area = |det B| = |2×1.8 − 0.5×0.5| = 3.35',
+ 'v = 1·b₁ + 1·b₂     (good basis)\nv = −1·c₁ + 1·c₂    (bad basis)\n|det| = 3.35 for both',
+ `shortest: ±b₂, length ${n2(Math.hypot(...B[1]))}`,
+ `target t = (${n2(T[0])}, ${n2(T[1])})\ngood: round → (${g.k}), distance ${n2(g.err)}\nbad:  round → (${b.k}), distance ${n2(b.err)}\n${String(g.k.map((c,i)=>g.pt[i]))==String(b.pt)?'Same point this time. Try another spot.':'Different points: the bad basis missed.'}`][step]}
+const T2=['A lattice is every point you reach by adding whole copies of two basis vectors. Think of the basis as the generator of all the dots.',
+'Use the buttons to choose the two integers. The integers are the coordinates of v in this basis.',
+'Copies of one cell tile the whole plane, with one dot per cell. A modulus does a similar wrap-around job in Module-LWE.',
+'Both pairs of arrows generate the same dots. Short, nearly perpendicular vectors are a good basis; long, skewed ones are a bad basis. In GGH-style schemes the good one is the private key.',
+'Key-recovery attacks search for unusually short vectors. It is easy to see here and believed hard at cryptographic dimensions.',
+'Tap anywhere to place a noisy target t. Decoding rounds its coordinates to integers. The good basis usually finds the nearest dot; the bad basis often misses. That gap is the trapdoor idea.'];
+
+/* 3D */
+const B3=[[1.4,0,0],[.4,1.3,0],[.3,.4,1.2]],add=(...v)=>[0,1,2].map(i=>v.reduce((s,a)=>s+a[i],0));
+const basis3=()=>skew?[B3[0],add(B3[1],B3[0],B3[0]),add(B3[2],B3[1],B3[0])]:B3;
+function proj([a,b,c]){const X=a*Math.cos(yaw)+c*Math.sin(yaw),Z=-a*Math.sin(yaw)+c*Math.cos(yaw),Y=b*Math.cos(pitch)-Z*Math.sin(pitch),D=b*Math.sin(pitch)+Z*Math.cos(pitch),f=14/(14+D)*zoom*Math.min(W,H)/9;return[W/2+X*f,H/2-Y*f,D]}
+function draw3(){
+ const pts=[];for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)for(let k=-2;k<=2;k++){const v=[0,1,2].map(d=>i*B3[0][d]+j*B3[1][d]+k*B3[2][d]);pts.push([proj(v),v])}
+ pts.sort((a,b)=>b[0][2]-a[0][2]);
+ for(const[p]of pts)dot([p[0],p[1]],3,'mut',Math.max(.2,.65-p[2]/10));
+ const o=proj([0,0,0]).slice(0,2),b=basis3();
+ b.forEach((v,i)=>arrow(o,proj(v).slice(0,2),'b'+(i+1),'b'+'₁₂₃'[i]));
+ if(short){const s=pts.map(a=>a[1]).filter(v=>Math.hypot(...v)>.1).sort((a,b)=>Math.hypot(...a)-Math.hypot(...b))[0];for(const g of[1,-1])dot(proj(s.map(c=>c*g)).slice(0,2),7,'hi')}
+}
+
+/* toy algebra */
+const mod=(a,q)=>(a%q+q)%q,cen=(a,q)=>{a=mod(a,q);return a>q/2?a-q:a};
+const mul=(a,b,q,sg)=>{const n=a.length,r=Array(n).fill(0);a.forEach((u,i)=>b.forEach((v,j)=>r[(i+j)%n]+=(i+j>=n?sg:1)*u*v));return r.map(c=>mod(c,q))};
+const sum=(q,...v)=>v[0].map((_,i)=>mod(v.reduce((s,a)=>s+a[i],0),q));
+const rnd=(n,f)=>Array.from({length:n},f),small=()=>Math.floor(Math.random()*3)-1;
+const v=(a,c='')=>`<span class="${c}">[${a.join(' ')}]</span>`;
+
+/* Module-LWE: k=2, n=4, q=97 */
+let K;
+function newK(){const q=97,m=(a,b)=>mul(a,b,q,-1),uni=()=>rnd(4,()=>Math.floor(Math.random()*q)),sm=()=>rnd(4,small),two=f=>[f(),f()];
+ const A=two(()=>two(uni)),s=two(sm),e=two(sm),b=A.map((r,i)=>sum(q,m(r[0],s[0]),m(r[1],s[1]),e[i]));
+ const r=two(sm),e1=two(sm),e2=sm(),msg=rnd(4,()=>Math.random()<.5?1:0);
+ const u=[0,1].map(i=>sum(q,m(A[0][i],r[0]),m(A[1][i],r[1]),e1[i])),w=sum(q,m(b[0],r[0]),m(b[1],r[1]),e2,msg.map(c=>49*c));
+ const su=sum(q,m(s[0],u[0]),m(s[1],u[1])),d=sum(q,w,su.map(c=>-c));
+ K={A,s,e,b,r,e1,e2,msg,u,w,d,out:d.map(c=>Math.abs(cen(c,q))>q/4?1:0)}}
+const TK=[['Ring: R = Z₉₇[x]/(x⁴+1). Each [a b c d] is the polynomial a+bx+cx²+dx³. Module rank k=2.',()=>`A (public, uniform, 2×2)\n${K.A.map(r=>r.map(p=>v(p,'p')).join(' ')).join('\n')}`],
+['Key generation: sample small secret s and error e from {-1,0,1}.',()=>K.s.map((p,i)=>`s${i} = ${v(p,'s')}   e${i} = ${v(e(i),'s')}`).join('\n')],
+['Public key: b = A·s + e. Without e, linear algebra recovers s. With e, this is the Module-LWE problem.',()=>K.b.map((p,i)=>`b${i} = ${v(p,'p')}`).join('\n')],
+['Encrypt: fresh small r, e₁, e₂. u = Aᵀr + e₁ and v = bᵀr + e₂ + 49·m.',()=>`m  = ${v(K.msg,'g')}\nr0 = ${v(K.r[0],'s')} r1 = ${v(K.r[1],'s')}\nu0 = ${v(K.u[0],'p')}\nu1 = ${v(K.u[1],'p')}\nv  = ${v(K.w,'p')}`],
+['Decrypt: v − sᵀu = 49·m + small noise (eᵀr + e₂ − sᵀe₁).',()=>`d = v − sᵀu (centred)\n  = ${v(K.d.map(c=>cen(c,97)))}`],
+['Decode each coefficient: near 0 gives bit 0, near ±49 gives bit 1. ML-KEM uses n=256, q=3329, k=2/3/4, adds compression and the FO transform.',()=>`decoded = ${v(K.out,'g')}\nsent    = ${v(K.msg,'g')}`]];
+const e=i=>K.e[i];
+
+/* NTRU: N=7, p=3, q=41 */
+function inv(f,p){const n=f.length,M=rnd(n,(_,i)=>0).map((_,i)=>[...f.map((_,j)=>mod(f[(i-j+n)%n],p)),i?0:1]);
+ for(let c=0;c<n;c++){const r=M.findIndex((row,i)=>i>=c&&row[c]);[M[c],M[r]]=[M[r],M[c]];let k=1;while(M[c][c]*k%p!=1)k++;M[c]=M[c].map(a=>a*k%p);M.forEach((row,i)=>{if(i!=c){const m=row[c];M[i]=row.map((a,j)=>mod(a-m*M[c][j],p))}})}
+ return M.map(r=>r[n])}
+let N;
+function newN(){const f=[-1,0,1,1,-1,0,1],g=[0,-1,-1,0,1,0,1],fq=inv(f,41),fp=inv(f,3),h=mul(fq,g,41,1);
+ const shuf=a=>a.map(c=>[Math.random(),c]).sort((a,b)=>a[0]-b[0]).map(c=>c[1]);
+ const r=shuf([1,1,-1,-1,0,0,0]),m=rnd(7,small),c=sum(41,mul(h,r,41,1).map(z=>3*z),m),a=mul(f,c,41,1).map(z=>cen(z,41));
+ N={f,g,fp,h,r,m,c,a,out:mul(fp,a,3,1).map(z=>cen(z,3))}}
+const TN=[['Ring: Z[x]/(x⁷−1), p=3, q=41. Private key: two short polynomials f and g.',()=>`f = ${v(N.f,'s')}\ng = ${v(N.g,'s')}`],
+['Public key h = f⁻¹·g mod q. It looks random although f and g are tiny.',()=>`h = ${v(N.h,'p')}`],
+['The NTRU lattice has basis rows [I | H] and [0 | qI], where H holds rotations of h. (f, g) is an unusually short vector in it: finding it recovers the key.',()=>{const R=[];for(let i=0;i<14;i++)R.push(rnd(14,(_,j)=>{const z=i<7?(j<7?+(i==j):N.h[(j-7-i+7)%7]):(j==i?41:0);return`<span class="${i<7&&j>6?'p':''}">${String(z).padStart(2)}</span>`}).join(' '));return R.join('\n')+`\nshort: (${v(N.f,'s')}, ${v(N.g,'s')})`}],
+['Encrypt: c = 3·h·r + m mod q, with random short r and ternary message m.',()=>`m = ${v(N.m,'g')}\nr = ${v(N.r,'s')}\nc = ${v(N.c,'p')}`],
+['Decrypt: a = f·c = 3·g·r + f·m. All terms are small, so centring mod 41 gives the exact integers.',()=>`a = ${v(N.a)}`],
+['Reduce mod 3 to remove 3·g·r, then multiply by f⁻¹ mod 3. This is textbook NTRU, not a secure parameter set.',()=>`decoded = ${v(N.out,'g')}\nsent    = ${v(N.m,'g')}`]];
+
+/* data-flow animation: [inputs, operation, outputs]; each item is [label, values, scale, colour] */
+function flow(){const P=(l,a)=>[l,a,tab==2?97:41,'b1'],S=(l,a)=>[l,a,1.3,'hi'],M=(l,a)=>[l,a,1.3,'b2'];
+ if(tab==2){const{A,s,e,b,r,u,w,d,msg,out}=K,D=['v − sᵀu',d.map(c=>cen(c,97)),50,'b3'];return[
+  [[],'sample uniform mod 97',[P('A₀₀',A[0][0]),P('A₀₁',A[0][1])]],
+  [[],'sample small noise',[S('s₀',s[0]),S('e₀',e[0])]],
+  [[P('A₀₀',A[0][0]),S('s₀',s[0]),S('e₀',e[0])],'b = A·s + e',[P('b₀',b[0]),P('b₁',b[1])]],
+  [[M('m',msg),S('r₀',r[0]),P('b₀',b[0])],'encrypt',[P('u₀',u[0]),P('v',w)]],
+  [[P('v',w),P('u₀',u[0]),S('s₀',s[0])],'d = v − sᵀu',[D]],
+  [[D],'|d| > q/4 → 1, else 0',[M('decoded',out)]]][step]}
+ const{f,g,h,r,m,c,a,out}=N,A=['a = f·c',a,20.5,'b3'];return[
+  [[],'pick short polynomials',[S('f',f),S('g',g)]],
+  [[S('f',f),S('g',g)],'h = f⁻¹·g mod 41',[P('h',h)]],
+  [[P('h',h)],'lattice reduction would hunt (f, g)',[S('f',f),S('g',g)]],
+  [[P('h',h),S('r',r),M('m',m)],'c = 3·h·r + m',[P('c',c)]],
+  [[S('f',f),P('c',c)],'multiply, centre mod 41',[A]],
+  [[A],'mod 3, then × f⁻¹',[M('decoded',out)]]][step]}
+function drawA(){if(tab>3)return drawF();
+ const[g,w,h]=fit($('a')),[I,op,O]=flow(),cl=z=>Math.max(0,Math.min(1,z)),mid=w/2;g.textAlign='center';
+ const row=(items,y,k)=>items.map(([l,a,max,col],i)=>{const bw=Math.min(200,w/items.length-10),cx=w*(i+.5)/items.length,z=y+55,u=bw/a.length;
+  g.fillStyle=css('fg');g.font='bold 13px system-ui';g.fillText(l,cx,y+10);g.fillStyle=css('line');g.fillRect(cx-bw/2,z,bw,1);
+  a.forEach((val,j)=>{const bh=val/max*28*k,px=cx-bw/2+j*u;g.fillStyle=css(col);g.fillRect(px+2,z-Math.max(bh,0),u-4,Math.abs(bh)||1);g.fillStyle=css('mut');g.font='10px ui-monospace';if(k)g.fillText(val,px+u/2,y+96)});
+  if(max==50)for(const s of[1,-1]){g.fillStyle=css('hi');for(let px=cx-bw/2;px<cx+bw/2;px+=8)g.fillRect(px,z-s*24.25/50*28,4,1)}
+  return cx});
+ const from=row(I,4,cl(t*2.5)),to=row(O,206,cl((t-1.6)*1.5));
+ const fly=(a,b,s)=>{for(let j=0;j<4;j++){const k=cl((t-s-j*.08)*1.6);if(k>0&&k<1){g.fillStyle=css('hi');g.beginPath();g.arc(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,4,0,7);g.fill()}}};
+ from.forEach(px=>fly([px,108],[mid,155],.4));to.forEach(px=>fly([mid,155],[px,204],1.1));
+ g.font='bold 14px system-ui';const tw=g.measureText(op).width+24;g.fillStyle=css('card');g.strokeStyle=css(t>.9&&t<1.6?'hi':'line');g.lineWidth=2;g.beginPath();g.rect(mid-tw/2,138,tw,34);g.fill();g.stroke();g.fillStyle=css('fg');g.fillText(op,mid,160)}
+$('a').onclick=()=>t=0;
+
+/* UI */
+/* ML-KEM, ML-DSA (Module-LWE) and FN-DSA (NTRU) as end-to-end flows */
+const R=n=>Math.floor(Math.random()*n),br=(i,n)=>{let r=0;while(n--){r=r*2+(i&1);i>>=1}return r},pw=(b,e,q)=>{let r=1;while(e--)r=r*b%q;return r};
+function ntt(a,q,z,bits,stop){const f=a.map(c=>mod(c,q)),snap=[f.slice()];let i=1;for(let len=128;len>=stop;len>>=1){for(let s=0;s<256;s+=2*len){const w=pw(z,br(i++,bits),q);for(let j=s;j<s+len;j++){const v=w*f[j+len]%q;f[j+len]=mod(f[j]-v,q);f[j]=(f[j]+v)%q}}snap.push(f.slice())}return snap}
+const poly=f=>Array.from({length:256},f),two=f=>[f(),f()],cbd=n=>()=>poly(()=>{let v=0;for(let i=0;i<n;i++)v+=R(2)-R(2);return v});
+/* matrix (or transposed) times vector, plus error */
+const mv=(A,s,e,q,tr)=>[0,1].map(i=>sum(q,mul(tr?A[0][i]:A[i][0],s[0],q,-1),mul(tr?A[1][i]:A[i][1],s[1],q,-1),e[i]));
+const dot2=(a,b,q)=>sum(q,mul(a[0],b[0],q,-1),mul(a[1],b[1],q,-1));
+const cp=d=>x=>Math.round(x*2**d/3329)%2**d,dc=d=>y=>Math.round(y*3329/2**d);
+function kem(){const q=3329,A=two(()=>two(()=>poly(()=>R(q)))),s=two(cbd(3)),e=two(cbd(3)),tk=mv(A,s,e,q),r=two(cbd(3)),e1=two(cbd(2)),e2=cbd(2)(),m=poly(()=>R(2));
+ const u=mv(A,r,e1,q,1),v=sum(q,dot2(tk,r,q),e2,m.map(b=>b*1665)),cu=u.map(p=>p.map(cp(10))),cv4=v.map(cp(4)),w=sum(q,cv4.map(dc(4)),dot2(s,cu.map(p=>p.map(dc(10))),q).map(c=>-c)),m2=w.map(cp(1));
+ return{A,s,e,tk,m,u,v,cu,cv4,w,m2,ok:String(m)==String(m2),ns:ntt(s[0],q,17,7,2)}}
+const Q=8380417,G2=190464,dec=r=>{let r0=r%G2;if(r0>G2/2)r0-=G2;return r-r0==Q-1?[0,r0-1]:[(r-r0)/G2,r0]},hi=p=>p.map(c=>dec(c)[0]),norm=v=>Math.max(...v.flat().map(c=>Math.abs(cen(c,Q))));
+function dsa(){const A=two(()=>two(()=>poly(()=>R(Q)))),sm=()=>poly(()=>R(5)-2),s1=two(sm),s2=two(sm),td=mv(A,s1,s2,Q),log=[];let y,w,w1,c,z,low,n=0;
+ do{y=two(()=>poly(()=>R(262144)-131071));w=mv(A,y,two(()=>poly(()=>0)),Q);w1=w.map(hi);c=poly(()=>0);for(let i=217;i<256;i++){const j=R(i+1);c[i]=c[j];c[j]=R(2)?-1:1}
+  z=y.map((p,k)=>mul(c,s1[k],Q,-1).map((v,i)=>p[i]+cen(v,Q)));low=w.map((p,k)=>{const cs=mul(c,s2[k],Q,-1);return p.map((v,i)=>dec(mod(v-cs[i],Q))[1])});
+  const a=norm(z),b=Math.max(...low.flat().map(Math.abs));n=a<130994&&b<95154;log.push(`attempt ${log.length+1}: |z|=${a}, |r0|=${b} ${n?'accept':'REJECT'}`)}while(!n&&log.length<30);
+ const az=mv(A,z,two(()=>poly(()=>0)),Q),chk=az.map((p,k)=>{const ct=mul(c,td[k],Q,-1);return p.map((v,i)=>mod(v-ct[i],Q))});
+ return{A,s1,s2,td,w,w1,c,z,log,chk,ok:String(chk.map(hi))==String(w1),ns:ntt(s1[0],Q,1753,8,1)}}
+/* toy NTRU trapdoor, n=4, q=97 */
+const nc=(a,b)=>{const r=[0,0,0,0];a.forEach((u,i)=>b.forEach((v,j)=>r[(i+j)%4]+=(i+j>3?-1:1)*u*v));return r},len=v=>Math.sqrt(v.reduce((s,c)=>s+c*c,0));
+function solve(f,rhs,p){const M=rhs.map((b,i)=>[...f.map((_,j)=>i>=j?f[i-j]:-f[4+i-j]),b]),fx=a=>p?mod(a,p):a;
+ for(let c=0;c<4;c++){const r=M.findIndex((w,i)=>i>=c&&Math.abs(fx(w[c]))>1e-9);[M[c],M[r]]=[M[r],M[c]];const k=p?pw(mod(M[c][c],p),p-2,p):1/M[c][c];M[c]=M[c].map(a=>fx(a*k));M.forEach((w,i)=>{if(i!=c){const m=w[c];M[i]=w.map((a,j)=>fx(a-m*M[c][j]))}})}return M.map(w=>w[4])}
+const fk=[3,1,-1,0],gk=[1,-2,0,1];let trap;
+function findTrap(){const inv4=solve(fk,[1,0,0,0]);let best=1e9;for(let n=0;n<15**4;n++){const F=[0,1,2,3].map(i=>Math.floor(n/15**i)%15-7),x=nc(gk,F);x[0]+=97;const G=nc(inv4,x);if(G.every(v=>Math.abs(v-Math.round(v))<1e-6)){const l=len([...F,...G]);if(l<best){best=l;trap={F,G:G.map(Math.round)}}}}}
+const dg=(c,s)=>{let z;do z=Math.floor(c)-4+R(10);while(Math.random()>Math.exp(-((z-c)**2)/(2*s*s)));return z};
+function fn(){if(!trap)findTrap();const{F,G}=trap,h=solve(fk,gk,97),c=[R(97),R(97),R(97),R(97)],t0=nc(c,F).map(v=>-v/97),t1=nc(c,fk).map(v=>v/97),z0=t0.map(v=>dg(v,.8)),z1=t1.map(v=>dg(v,.8));
+ const s1=c.map((v,i)=>v-nc(z0,gk)[i]-nc(z1,G)[i]),s2=nc(z0,fk).map((v,i)=>v+nc(z1,F)[i]),chk=c.map((v,i)=>mod(v-nc(s2,h)[i],97));
+ const smp=Array.from({length:600},()=>dg(t0[0],.8));return{F,G,h,c,t0,t1,z0,z1,s1,s2,chk,smp,ok:chk.every((v,i)=>v==mod(s1[i],97))}}
+let V={};
+function newF(i){const k=['kem','dsa','fn'][i];V[k]=[kem,dsa,fn][i]()}
+function bars(g,w,a,y,hh,max,col='b1',n=a.length){const u=(w-16)/a.length;g.fillStyle=css('line');g.fillRect(8,y,w-16,1);g.fillStyle=css(col);for(let i=0;i<n;i++){const v=a[i]/max*hh;g.fillRect(8+i*u,y-Math.max(v,0),Math.max(u-.4,.7),Math.abs(v)||1)}}
+function cap(g,s,y,col='fg'){g.fillStyle=css(col);g.font='13px system-ui';g.textAlign='center';g.fillText(s,g.W/2,y)}
+const up=(t,n)=>Math.floor(Math.min(1,t/2)*n),out=a=>a.slice(0,6).map(v=>+v.toFixed?.(2)).join(' ')+(a.length>6?' …':'');
+/* zoom panel: two captioned bar rows */
+const zoom2=(a,b)=>(g,w,h,t)=>[a,b].forEach(([l,d,max,col],i)=>{cap(g,l,20+i*150);bars(g,w,d(),95+i*150,55,max,col,up(t,d().length))});
+const frames=(sn,q)=>(g,w,h,t)=>{const s=sn(),k=Math.min(s.length-1,Math.floor(t*3.5));cap(g,'secret before NTT',20);bars(g,w,s[0],95,55,q>5e4?q:3,'hi');cap(g,k?`NTT layer ${k}, butterfly distance ${256>>k}`:'layer 0',170);bars(g,w,s[k],295,100,q)};
+/* each step: [phase, input, operation, output, earlier rows used, text, numbers, zoom] */
+const KM=()=>V.kem,DS=()=>V.dsa,FS=()=>V.fn;
+const F=[[
+['KeyGen','seed','sample A, CBD','A, s, e',[],'A is uniform. The secret s and error e come from CBD (η=3, ML-KEM-512).',()=>`s₀ = ${out(KM().s[0])}\ne₀ = ${out(KM().e[0])}`,zoom2(['s₀ (CBD, −3…3)',()=>KM().s[0],3,'hi'],['e₀',()=>KM().e[0],3,'hi'])],
+['KeyGen','A, s, e','t = A·s + e','ek=t, dk=s',[0],'This is the Module-LWE sample. Multiplication is done in the NTT domain; the zoom shows s₀ going through it.',()=>`t₀ = ${out(KM().tk[0])}`,frames(()=>KM().ns,3329)],
+['Encaps','ek, m','u = Aᵀr + e₁; v = tᵀr + e₂ + μ','u, v',[0,1],'A second Module-LWE sample with fresh r, e₁, e₂. The message m rides on v as μ = 1665·m.',()=>`u₀ = ${out(KM().u[0])}\nv  = ${out(KM().v)}`,zoom2(['message bits m',()=>KM().m,1,'b2'],['v looks uniform',()=>KM().v,3329,'b1'])],
+['Encaps','u, v','compress 10, 4','ciphertext c',[2],'Ciphertext is compressed before sending. Use constant-time division here (KyberSlash).',()=>`cu₀ = ${out(KM().cu[0])}\ncv  = ${out(KM().cv4)}`,zoom2(['u₀ 10-bit',()=>KM().cu[0],1024,'b3'],['v 4-bit',()=>KM().cv4,16,'b3'])],
+['Decaps','c, dk=s','w = v′ − sᵀu′','m′',[1,3],'sᵀAᵀr cancels, leaving μ plus small noise. Rounding each coefficient recovers the bit.',()=>`m′ = ${out(KM().m2)}\nm′ equals m: ${KM().ok}`,zoom2(['w (centred)',()=>KM().w.map(c=>cen(c,3329)),1665,'b1'],['decoded m′',()=>KM().m2,1,'b2'])],
+['Decaps','m′, ek','re-encrypt, compare','K or J(z‖c)',[4],'FO transform: re-derive the randomness from m′ and re-encrypt. If c differs, return a pseudorandom key (implicit rejection), in constant time.',()=>`c′ == c : ${KM().ok}\nresult: ${KM().ok?'shared key K':'J(z‖c)'}`,zoom2(['received cv',()=>KM().cv4,16,'b3'],['re-encrypted cv′ (same when m′ = m)',()=>KM().cv4,16,'b2'])]],
+[
+['KeyGen','seed','sample A, s₁, s₂','A, s₁, s₂',[],'Uniform A by rejection; short secrets in [−2,2]. Demo uses k=ℓ=2.',()=>`s₁ = ${out(DS().s1[0])}`,zoom2(['s₁',()=>DS().s1[0],2,'hi'],['s₂',()=>DS().s2[0],2,'hi'])],
+['KeyGen','A, s₁, s₂','t = A·s₁ + s₂','pk=t',[0],'The public key is a Module-LWE sample. NTT of s₁ shown below.',()=>`t = ${out(DS().td[0])}`,frames(()=>DS().ns,Q)],
+['Sign','A, mask y','w = A·y','w₁ = HighBits',[0],'Commit to a random mask y. Only the high bits of w are hashed.',()=>`w₁ = ${out(DS().w1[0])}`,zoom2(['w',()=>DS().w[0],Q,'b1'],['w₁ (high bits, 0…43)',()=>DS().w1[0],44,'b3'])],
+['Sign','μ, w₁','H, SampleInBall','challenge c',[2],'The hash of message and w₁ gives a sparse c with 39 entries ±1. The demo draws it at random.',()=>`nonzero entries: ${DS().c.filter(v=>v).length}`,zoom2(['c',()=>DS().c,1,'b3'],['mask y',()=>DS().z[0],131072,'b1'])],
+['Sign','y, c, s₁','z = y + c·s₁, check','σ = (c̃, z, h)',[0,3],'Fiat–Shamir with aborts: restart with a new y if z or the low bits could leak the secret.',()=>DS().log.join('\n'),zoom2(['z (bound γ₁ − β)',()=>DS().z[0],131072,'b2'],['z, second polynomial',()=>DS().z[1],131072,'b2'])],
+['Verify','pk, σ','A·z − c·t','accept?',[1,4],'A·z − c·t = w − c·s₂, whose high bits equal w₁. Real ML-DSA compresses t and needs the hint h.',()=>`HighBits match w₁: ${DS().ok}`,zoom2(['signer w₁',()=>DS().w1[0],44,'b3'],['verifier w₁′',()=>hi(DS().chk[0]),44,'b2'])]],
+[
+['KeyGen','f, g','solve fG − gF = q','basis B',[],'NTRU: short f, g plus F, G form the private good basis [g, −f; G, −F]. Toy n=4, q=97.',()=>`f = [${fk}]  g = [${gk}]\nF = [${FS().F}]  G = [${FS().G}]`,zoom2(['f, g (short)',()=>[...fk,...gk],8,'hi'],['F, G (trapdoor)',()=>[...FS().F,...FS().G],22,'b3'])],
+['KeyGen','f, g','h = g·f⁻¹ mod q','pk = h',[0],'The same NTRU relation as the NTRU tab. h reveals only a bad basis of the same lattice.',()=>`h = [${FS().h}]`,zoom2(['f',()=>fk,4,'hi'],['h looks random',()=>FS().h,97,'b1'])],
+['Sign','salt, message','HashToPoint','target c',[],'The message becomes a point c. The demo draws it at random.',()=>`c = [${FS().c}]`,zoom2(['target c',()=>FS().c,97,'b1'],['public h',()=>FS().h,97,'b1'])],
+['Sign','c, basis B','t = (c,0)·B⁻¹','real coords t',[0,2],'Write the target in the private basis. Real Falcon does this in the FFT domain, in floating point.',()=>`t₀ = ${out(FS().t0)}\nt₁ = ${out(FS().t1)}`,(g,w,h,t)=>{const O=[w/2,150];g.strokeStyle=css('line');g.beginPath();g.arc(...O,100,0,7);g.stroke();for(let k=0;k<Math.min(8,1+t*4|0);k++){const a=Math.PI*(2*k+1)/8;arrow(O,[O[0]+100*Math.cos(a),O[1]-100*Math.sin(a)],'b1')}cap(g,'FFT domain: roots of xⁿ+1 (n=8 picture)',290)}],
+['Sign','t','Gaussian round z, s = (c,0) − z·B','signature s₂',[3],'Randomised Gaussian rounding finds a nearby lattice point without leaking B. Real Falcon uses ffSampling with SamplerZ.',()=>`z₀ = [${FS().z0}]\ns₁ = [${FS().s1}]\ns₂ = [${FS().s2}]`,(g,w,h,t)=>{const s=FS().smp,m=Math.floor(FS().t0[0]),n=Math.max(1,up(t,600));for(let i=-4;i<=5;i++){const c=s.slice(0,n).filter(v=>v==m+i).length/n,x=w*(i+4.5)/10;g.fillStyle=css('b1');g.fillRect(x-10,260-c*380,20,c*380);g.fillStyle=css('mut');g.textAlign='center';g.fillText(m+i,x,280)}cap(g,`samples of z₀[0] around t₀[0] = ${FS().t0[0].toFixed(2)}`,20)}],
+['Verify','h, c, s₂','s₁ = c − s₂·h','short? accept',[1,4],'The verifier uses integers only and checks that (s₁, s₂) is short. Random forgeries are far longer.',()=>`recomputed s₁ mod q = [${FS().chk}]\nmatches signer: ${FS().ok}\n‖(s₁,s₂)‖ = ${len([...FS().s1,...FS().s2]).toFixed(1)}  vs ‖c‖ = ${len(FS().c).toFixed(1)}`,zoom2(['signature (s₁, s₂) is short',()=>[...FS().s1,...FS().s2],97,'b2'],['target c is large',()=>FS().c,97,'hi'])]]];
+function fit(c){const d=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(c.width!=Math.round(w*d)||c.height!=Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}const g=c.getContext('2d'),k=Math.min(h/320,w/440,1.6)||1;g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);g.setTransform(d*k,0,0,d*k,0,d*Math.max(0,h-320*k)/2);g.W=w/k;return[g,w/k,320]}
+/* protocol map: one row per step, side lines show which earlier results are reused */
+function drawMap(){const[g,w]=fit($('f')),S=F[tab-4],x0=64,bw=(w-x0-6)/3;g.textBaseline='middle';
+ S.forEach((r,i)=>{const y=8+i*52,on=i==step;g.globalAlpha=i>step?.3:1;g.textAlign='left';g.fillStyle=css(on?'fg':'mut');g.font='bold 11px system-ui';g.fillText(r[0],2,y+18);
+  [r[1],r[2],r[3]].forEach((s,j)=>{const bx=x0+j*bw;g.fillStyle=css('card');g.fillRect(bx,y,bw-14,36);g.strokeStyle=css(on?['b1','hi','b2'][j]:'line');g.lineWidth=on?2:1;g.strokeRect(bx,y,bw-14,36);g.fillStyle=css('fg');g.textAlign='center';g.font='11px system-ui';
+   const words=s.split(' '),lines=[''];words.forEach(o=>{const l=lines.at(-1),n=l?l+' '+o:o;g.measureText(n).width>bw-18&&l?lines.push(o):lines[lines.length-1]=n});lines.slice(0,3).forEach((l,k)=>g.fillText(l,bx+(bw-14)/2,y+18+(k-(Math.min(lines.length,3)-1)/2)*11,bw-16));
+   if(j<2){g.fillStyle=css('mut');g.fillText('›',bx+bw-7,y+18);if(on){const p=(t*1.2+j*.5)%1;g.fillStyle=css('hi');g.beginPath();g.arc(bx+bw-14+p*14,y+18,3,0,7);g.fill()}}})});
+ g.globalAlpha=1;S[step][4].forEach((from,k)=>{const a=8+from*52+26,b=8+step*52+18,lx=x0-6-k*9;g.strokeStyle=css('b3');g.lineWidth=1.5;g.beginPath();g.moveTo(x0,a);g.lineTo(lx,a);g.lineTo(lx,b);g.lineTo(x0,b);g.stroke();const p=Math.min(1,t/1.2);g.fillStyle=css('b3');g.beginPath();g.arc(lx,a+(b-a)*p,4,0,7);g.fill()})}
+function drawF(){drawMap();const[g,w,h]=fit($('a')),keep=x;x=g;F[tab-4][step][7](g,w,h,t);x=keep}
+[0,1,2].forEach(newF);
+
+const tabs=['2D lattice','3D space','Module-LWE','NTRU','ML-KEM','ML-DSA','FN-DSA'],count=()=>tab==1?1:tab>3?F[tab-4].length:6;
+const INFO=[['Basis and lattice','Integer combinations','Fundamental cell','Good and bad bases','Shortest vector','Decoding noise: who can do it?'],['The same idea in 3D'],['The ring','Secrets and noise','Public key','Encryption','Noise cancels','Decoding'],['Private key','Public key','The hidden short vector','Encryption','Remove h','Recover m'],...F.map(f=>f.map(r=>r[0]+': '+r[2]))];
+function btn(label,fn,on){const b=document.createElement('button');b.textContent=label;if(on)b.className='on';b.onclick=fn;return b}
+let seen='';
+function ui(){
+ const groups=[[0],[1],[2,4,5],[3,6]],group=groups.find(g=>g.includes(tab)),open=i=>()=>{tab=i;step=0;t=0;playing=false;ui()};
+ $('tabs').replaceChildren(...groups.map(g=>btn(tabs[g[0]],open(g[0]),g==group)));
+ $('sub').hidden=group.length<2;
+ $('sub').replaceChildren(...group.map((i,j)=>btn(j?tabs[i]:'Basics',open(i),i==tab)));
+ $('stage').dataset.t=tab;const M=$('math');$(tab==2||tab==3?'L':'R').prepend(M);
+ $('ttl').textContent=INFO[tab][step];
+ $('dots').replaceChildren(...INFO[tab].map((_,i)=>btn(i+1,()=>{playing=false;step=i;t=0;ui()},i==step)));
+ cv.hidden=tab>1;$('f').hidden=tab<4;$('note').hidden=tab!=6;$('math').hidden=$('a').hidden=tab<2;
+ $('read').hidden=tab!=0;if(!tab)$('read').textContent=read2();
+ const X=$('extra');X.replaceChildren();
+ if(tab==0&&step==1){const set=(da,db)=>()=>{wa=Math.max(-3,Math.min(3,wa+da));wb=Math.max(-2,Math.min(2,wb+db));t=0;ui()};X.append(btn('b₁ −1',set(-1,0)),btn('b₁ +1',set(1,0)),btn('b₂ −1',set(0,-1)),btn('b₂ +1',set(0,1)))}
+ if(tab==1)X.append(btn('Skewed basis',()=>{skew=!skew;ui()},skew),btn('Shortest vectors',()=>{short=!short;ui()},short),btn('Auto-rotate',()=>{spin=!spin;ui()},spin),btn('Reset view',()=>{yaw=.6;pitch=.4;zoom=1}));
+ if(tab>1)X.append(btn('New random values',()=>{tab==2?newK():tab==3?newN():newF(tab-4);t=0;ui()}));
+ for(const id of['dots','prev','next','play','reset','count'])$(id).hidden=tab==1;
+ $('prev').disabled=step==0;$('next').disabled=step==count()-1;
+ $('play').textContent=playing?'Pause':'Play';
+ $('count').textContent=`Step ${step+1} of ${count()}`;
+ if(tab==0)$('txt').textContent=T2[step];
+ else if(tab==1)$('txt').textContent='Drag to rotate. Pinch with two fingers, or hold Ctrl and scroll or drag, to zoom. The three arrows generate all the dots. Switch to the skewed basis: the arrows change, the lattice does not.';
+ else{const s=[TK,TN][tab-2],r=tab>3&&F[tab-4][step];$('txt').textContent=r?r[5]:s[step][0];$('math').innerHTML=r?r[6]():s[step][1]()}
+}
+const go=d=>{step=Math.max(0,Math.min(count()-1,step+d));t=0;ui()};
+$('prev').onclick=()=>{playing=false;go(-1)};$('next').onclick=()=>{playing=false;go(1)};
+$('reset').onclick=()=>{playing=false;step=0;t=0;ui()};
+$('play').onclick=()=>{playing=!playing;if(playing&&step==count()-1)step=0;t=0;ui()};
+let drag;cv.onpointerdown=ev=>{drag=[ev.clientX,ev.clientY];if(tab==1)spin=false;if(tab==0&&step==5){T=[(ev.offsetX-W/2)/S(),(H/2-ev.offsetY)/S()];ui()}cv.setPointerCapture(ev.pointerId);if(tab==1)ui()};
+const ptr=new Map(),setZ=f=>zoom=Math.max(.4,Math.min(4,zoom*f)),gap=()=>{const[a,b]=[...ptr.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
+cv.addEventListener('pointerdown',ev=>ptr.set(ev.pointerId,[ev.clientX,ev.clientY]));
+cv.onpointerup=cv.onpointercancel=ev=>{ptr.delete(ev.pointerId);drag=null};
+cv.onpointermove=ev=>{if(tab!=1||!ptr.has(ev.pointerId))return;const old=ptr.get(ev.pointerId),before=ptr.size==2&&gap();ptr.set(ev.pointerId,[ev.clientX,ev.clientY]);
+ if(ptr.size>1){if(before)setZ(gap()/before);return}
+ const dx=ev.clientX-old[0],dy=ev.clientY-old[1];
+ if(ev.ctrlKey||ev.metaKey)setZ(Math.exp(-dy*.01));else{yaw+=dx*.008;pitch=Math.max(-1.5,Math.min(1.5,pitch+dy*.008))}};
+cv.addEventListener('wheel',ev=>{if(tab!=1||!(ev.ctrlKey||ev.metaKey))return;ev.preventDefault();setZ(Math.exp(-Math.max(-25,Math.min(25,ev.deltaY))*.01))},{passive:false});
+cv.oncontextmenu=ev=>{if(tab==1)ev.preventDefault()};
+addEventListener('keydown',ev=>{if(ev.key=='ArrowRight'&&tab!=1)go(1);if(ev.key=='ArrowLeft'&&tab!=1)go(-1)});
+let last=0;function loop(now){const dt=Math.min(.05,(now-last)/1000),sp=+$('spd').value;last=now;t+=dt*sp*.8;
+ if(playing&&t>2.8){if(step<count()-1)go(1);else{playing=false;ui()}}
+ if(tab<2){const d=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;if(cv.width!=Math.round(W*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}if(cv.height!=Math.round(H*d))cv.height=Math.round(H*d);x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);if(tab==1){if(spin)yaw+=dt*.25*sp;draw3()}else draw2()}else drawA();
+ requestAnimationFrame(loop)}
+newK();newN();ui();requestAnimationFrame(loop);
+</script></body></html>
